@@ -6,17 +6,25 @@ import {
   Journal,
   MorningEntry,
   NightEntry,
+  Thought,
+  Goal,
   computeStreak,
   loadJournal,
   saveJournal,
+  loadThoughts,
+  saveThoughts,
+  loadGoals,
+  saveGoals,
   todayKey,
   MOOD_EMOJI,
 } from "@/lib/journal";
 import MorningJournal from "@/components/MorningJournal";
 import NightJournal from "@/components/NightJournal";
 import Insights from "@/components/Insights";
+import Thoughts from "@/components/Thoughts";
+import Goals from "@/components/Goals";
 
-type Tab = "today" | "insights" | "history";
+type Tab = "today" | "goals" | "thoughts" | "insights" | "history";
 
 function History({ journal }: { journal: Journal }) {
   const entries = Object.values(journal).sort((a, b) =>
@@ -61,11 +69,15 @@ function History({ journal }: { journal: Journal }) {
 
 export default function Home() {
   const [journal, setJournal] = useState<Journal>({});
+  const [thoughts, setThoughts] = useState<Thought[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [tab, setTab] = useState<Tab>("today");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     setJournal(loadJournal());
+    setThoughts(loadThoughts());
+    setGoals(loadGoals());
     setLoaded(true);
   }, []);
 
@@ -102,7 +114,7 @@ export default function Home() {
       </div>
 
       <div className="tabs">
-        {(["today", "insights", "history"] as Tab[]).map((t) => (
+        {(["today", "goals", "thoughts", "insights", "history"] as Tab[]).map((t) => (
           <button
             key={t}
             className={tab === t ? "active" : ""}
@@ -126,6 +138,24 @@ export default function Home() {
         </>
       )}
 
+      {tab === "goals" && (
+        <Goals
+          goals={goals}
+          onChange={(g) => {
+            setGoals(g);
+            saveGoals(g);
+          }}
+        />
+      )}
+      {tab === "thoughts" && (
+        <Thoughts
+          thoughts={thoughts}
+          onChange={(t) => {
+            setThoughts(t);
+            saveThoughts(t);
+          }}
+        />
+      )}
       {tab === "insights" && <Insights journal={journal} />}
       {tab === "history" && <History journal={journal} />}
     </main>

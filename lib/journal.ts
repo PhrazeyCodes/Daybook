@@ -145,6 +145,89 @@ export function tagCorrelations(j: Journal): TagStat[] {
     .sort((a, b) => b.delta - a.delta);
 }
 
+// ---------- Thoughts (vent + reflect) ----------
+
+export interface Reflection {
+  date: string; // ISO
+  text: string;
+}
+
+export interface Thought {
+  id: string;
+  createdAt: string; // ISO
+  text: string;
+  intensity: number; // 1-5 how heavy it feels right now
+  status: "open" | "overcome";
+  reflections: Reflection[];
+}
+
+const THOUGHTS_KEY = "daybook.thoughts.v1";
+
+export function loadThoughts(): Thought[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(localStorage.getItem(THOUGHTS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+export function saveThoughts(t: Thought[]) {
+  localStorage.setItem(THOUGHTS_KEY, JSON.stringify(t));
+}
+
+export function daysAgo(iso: string): number {
+  return Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+}
+
+// ---------- Goals (compound day by day) ----------
+
+export interface GoalStep {
+  date: string; // YYYY-MM-DD
+  note: string;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  why: string;
+  createdAt: string; // ISO
+  targetDate?: string; // YYYY-MM-DD
+  steps: GoalStep[];
+  completed: boolean;
+}
+
+const GOALS_KEY = "daybook.goals.v1";
+
+export function loadGoals(): Goal[] {
+  if (typeof window === "undefined") return [];
+  try {
+    return JSON.parse(localStorage.getItem(GOALS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+export function saveGoals(g: Goal[]) {
+  localStorage.setItem(GOALS_KEY, JSON.stringify(g));
+}
+
+export function goalStreak(goal: Goal): number {
+  const dates = new Set(goal.steps.map((s) => s.date));
+  let streak = 0;
+  const d = new Date();
+  if (!dates.has(todayKey(d))) d.setDate(d.getDate() - 1);
+  while (dates.has(todayKey(d))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+export function uid(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
 // morning-mood vs night-mood lift on days with both
 export function eveningLift(j: Journal): number | null {
   const diffs: number[] = [];
